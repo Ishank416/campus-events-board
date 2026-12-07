@@ -1,35 +1,12 @@
 // Campus Events Board — vanilla JS: render, search, filter, countdowns,
-// "Interested" saves and user-added events, all persisted in localStorage.
-
-const SAMPLE_EVENTS = [
-  { id: "s1", title: "HackSonepat 2027 — 24h Hackathon", category: "Tech",
-    date: "2027-01-16T09:00", venue: "CSE Block, Lab 3",
-    organizer: "Technical Society, IIIT Sonepat",
-    description: "24-hour hackathon. Build anything, demo it live. Teams of 2–4, prizes for top 3." },
-  { id: "s2", title: "Web Development Workshop: HTML, CSS & JS", category: "Workshop",
-    date: "2027-01-23T11:00", venue: "Seminar Hall A",
-    organizer: "Technical Society, IIIT Sonepat",
-    description: "Hands-on workshop: build and deploy your first website in one session. Bring a laptop." },
-  { id: "s3", title: "Open Source Saturday", category: "Tech",
-    date: "2027-01-30T10:00", venue: "Library, 2nd Floor",
-    organizer: "Open Source Club",
-    description: "Find a beginner-friendly issue, make your first pull request, get it reviewed on the spot." },
-  { id: "s4", title: "Startup Pitch Night", category: "Other",
-    date: "2027-02-06T17:00", venue: "Main Auditorium",
-    organizer: "E-Cell",
-    description: "Student founders pitch in 5 minutes. Audience votes; best pitch gets incubation mentoring." },
-  { id: "s5", title: "Cultural Fest Auditions", category: "Cultural",
-    date: "2027-02-13T14:00", venue: "Amphitheatre",
-    organizer: "Cultural Society",
-    description: "Dance, music, drama and fashion-walk auditions for the annual cultural fest." },
-  { id: "s6", title: "Inter-Hostel Cricket Tournament", category: "Sports",
-    date: "2027-02-20T07:00", venue: "College Ground",
-    organizer: "Sports Council",
-    description: "Hostel-wise knockout tournament. Register your team of 11 + 4 subs at the sports desk." },
-];
+// "Interested" saves, user-added events and an Organizer Mode.
+// Shared event data lives in events.js. Personal data (your added events,
+// interested saves, organizer hides) lives in localStorage — per browser.
 
 const LS_EVENTS = "ceb_user_events";
 const LS_INTERESTED = "ceb_interested";
+const LS_HIDDEN = "ceb_hidden";
+const LS_ORG = "ceb_organizer";
 
 const grid = document.getElementById("eventsGrid");
 const emptyState = document.getElementById("emptyState");
@@ -40,21 +17,26 @@ const interestedCount = document.getElementById("interestedCount");
 const banner = document.getElementById("nextEventBanner");
 const dialog = document.getElementById("eventDialog");
 const form = document.getElementById("eventForm");
+const orgBtn = document.getElementById("orgModeBtn");
+const restoreBtn = document.getElementById("restoreBtn");
 
 let activeCategory = "All";
 
-function loadUserEvents() {
-  try { return JSON.parse(localStorage.getItem(LS_EVENTS)) || []; }
-  catch { return []; }
+function readJSON(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
 }
-function loadInterested() {
-  try { return new Set(JSON.parse(localStorage.getItem(LS_INTERESTED)) || []); }
-  catch { return new Set(); }
-}
-let interested = loadInterested();
+function loadUserEvents() { return readJSON(LS_EVENTS, []); }
+let interested = new Set(readJSON(LS_INTERESTED, []));
+let hidden = new Set(readJSON(LS_HIDDEN, []));
+let organizerMode = localStorage.getItem(LS_ORG) === "1";
+
+function saveInterested() { localStorage.setItem(LS_INTERESTED, JSON.stringify([...interested])); }
+function saveHidden() { localStorage.setItem(LS_HIDDEN, JSON.stringify([...hidden])); }
 
 function allEvents() {
-  return [...SAMPLE_EVENTS, ...loadUserEvents()]
+  const shared = SAMPLE_EVENTS.filter(ev => !hidden.has(ev.id));
+  return [...shared, ...loadUserEvents()]
     .sort((a, b) => new Date(a.date) - new Date(b.date));
 }
 
@@ -84,11 +66,13 @@ function visibleEvents() {
 function render() {
   const events = visibleEvents();
   interestedCount.textContent = interested.size;
+  orgBtn.textContent = organizerMode ? "Organizer mode: ON" : "Organizer mode";
+  orgBtn.classList.toggle("saved", organizerMode);
+  restoreBtn.hidden = !(organizerMode && hidden.size > 0);
   emptyState.hidden = events.length > 0;
   grid.innerHTML = events.map(ev => {
     const cd = countdownText(ev.date);
     const saved = interested.has(ev.id);
-    const isUser = String(ev.id).startsWith("u");
     return `<article class="card">
       <span class="pill">${ev.category}</span>
       <h3>${ev.title}</h3>
@@ -98,7 +82,7 @@ function render() {
       <div class="card-actions">
         <button class="btn interest-btn ${saved ? "saved" : ""}" data-interest="${ev.id}">
           ${saved ? "★ Interested" : "☆ I'm Interested"}</button>
-        ${isUser ? `<button class="btn delete-btn" data-delete="${ev.id}">Delete</button>` : ""}
+        ${organizerMode ? `<button class="btn delete-btn" data-delete="${ev.id}">Delete</button>` : ""}
       </div>
     </article>`;
   }).join("");
@@ -120,16 +104,36 @@ grid.addEventListener("click", e => {
   if (iBtn) {
     const id = iBtn.dataset.interest;
     interested.has(id) ? interested.delete(id) : interested.add(id);
-    localStorage.setItem(LS_INTERESTED, JSON.stringify([...interested]));
+    saveInterested();
     render();
   }
   if (dBtn) {
-    const rest = loadUserEvents().filter(ev => ev.id !== dBtn.dataset.delete);
-    localStorage.setItem(LS_EVENTS, JSON.stringify(rest));
-    interested.delete(dBtn.dataset.delete);
-    localStorage.setItem(LS_INTERESTED, JSON.stringify([...interested]));
+    const id = dBtn.dataset.delete;
+    if (String(id).startsWith("u")) {
+      // A user-added event: remove it for real (this browser).
+      localStorage.setItem(LS_EVENTS,
+        JSON.stringify(loadUserEvents().filter(ev => ev.id !== id)));
+    } else {
+      // A shared event from events.js: hide it in this browser.
+      // To remove it for everyone, delete it from events.js and push.
+      hidden.add(id);
+      saveHidden();
+    }
+    interested.delete(id);
+    saveInterested();
     render();
   }
+});
+
+orgBtn.addEventListener("click", () => {
+  organizerMode = !organizerMode;
+  localStorage.setItem(LS_ORG, organizerMode ? "1" : "0");
+  render();
+});
+restoreBtn.addEventListener("click", () => {
+  hidden.clear();
+  saveHidden();
+  render();
 });
 
 filtersEl.addEventListener("click", e => {
