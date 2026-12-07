@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Events Board — IIIT Sonepat</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div>
+      <h1>🎓 Campus Events Board</h1>
+      <p class="tagline">Every event happening at IIIT Sonepat — in one place.</p>
+    </div>
+    <button id="openFormBtn" class="btn btn-primary">+ Add Event</button>
+  </div>
+</header>
+
+<section class="wrap next-event" id="nextEventBanner" hidden>
+  <span class="next-label">⏰ Next event starts in</span>
+  <strong id="nextEventName"></strong>
+  <span id="nextEventCountdown" class="countdown"></span>
+</section>
+
+<main class="wrap">
+  <div class="controls">
+    <input type="search" id="searchInput" placeholder="Search events… (e.g. hackathon)">
+    <div class="filters" id="categoryFilters">
+      <button class="chip active" data-category="All">All</button>
+      <button class="chip" data-category="Tech">Tech</button>
+      <button class="chip" data-category="Workshop">Workshop</button>
+      <button class="chip" data-category="Cultural">Cultural</button>
+      <button class="chip" data-category="Sports">Sports</button>
+      <button class="chip" data-category="Other">Other</button>
+    </div>
+    <label class="toggle">
+      <input type="checkbox" id="interestedOnly"> Show only my interested events
+      <span id="interestedCount" class="badge">0</span>
+    </label>
+  </div>
+
+  <p id="emptyState" class="empty" hidden>No events match. Try a different search or category.</p>
+  <section id="eventsGrid" class="grid"></section>
+</main>
+
+<dialog id="eventDialog">
+  <form id="eventForm" method="dialog">
+    <h2>Add an event</h2>
+    <label>Event name <input name="title" required maxlength="80"></label>
+    <label>Category
+      <select name="category">
+        <option>Tech</option><option>Workshop</option><option>Cultural</option>
+        <option>Sports</option><option>Other</option>
+      </select>
+    </label>
+    <label>Date &amp; time <input type="datetime-local" name="date" required></label>
+    <label>Venue <input name="venue" required maxlength="60" placeholder="e.g. Main Auditorium"></label>
+    <label>Organizer <input name="organizer" required maxlength="60" placeholder="e.g. Technical Society"></label>
+    <label>Description <textarea name="description" rows="3" maxlength="240" placeholder="What's it about?"></textarea></label>
+    <div class="form-actions">
+      <button type="button" id="cancelFormBtn" class="btn">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save event</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="wrap footer">
+  <p>Built with HTML, CSS &amp; JavaScript • Events you add and your “Interested” saves live in your browser (localStorage).</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
