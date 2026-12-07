@@ -31,4 +31,8 @@ const SAMPLE_EVENTS = [
     date: "2027-02-20T07:00", venue: "College Ground",
     organizer: "Sports Council",
     description: "Hostel-wise knockout tournament. Register your team of 11 + 4 subs at the sports desk." },
+  { id: "s7", title: "Photography Walk & Contest", category: "Cultural",
+   date: "2027-02-27T08:00", venue: "Campus Main Gate",
+   organizer: "Photography Club",
+   description: "Sunrise photo walk around campus, best 3 shots get featured on the college page." },
 ];
