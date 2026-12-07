@@ -33,6 +33,6 @@ const SAMPLE_EVENTS = [
     description: "Hostel-wise knockout tournament. Register your team of 11 + 4 subs at the sports desk." },
   { id: "s7", title: "Photography Walk & Contest", category: "Cultural",
    date: "2027-02-27T08:00", venue: "Campus Main Gate",
-   organizer: "Photography Club",
+   organizer: "CEM",
    description: "Sunrise photo walk around campus, best 3 shots get featured on the college page." },
 ];
